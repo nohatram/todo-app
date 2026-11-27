@@ -1,13 +1,13 @@
 // CodeMirror setup: plain-text lines (list markers hidden), heading labels, a left margin with an
 // "open page" arrow on the current line, and keyboard navigation.
-import { EditorState, Annotation, StateField, StateEffect } from '@codemirror/state'
+import { EditorState, EditorSelection, Annotation, StateField, StateEffect } from '@codemirror/state'
 import {
   EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection,
   gutter, GutterMarker, highlightActiveLine, highlightActiveLineGutter,
 } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
 
 const LIST = /^(\s*)([-*+]) /
@@ -69,6 +69,50 @@ function toggleDone(view, nums, want) {
   if (changes.length) view.dispatch({ changes, userEvent: 'input.done' })
   return true
 }
+// Cmd/Ctrl+I: wrap the selection (or the word under the cursor) in *...*, or unwrap it if it already is.
+// A selection across several lines is wrapped line by line, leaving list markers alone.
+function toggleItalic(view) {
+  const { state } = view
+  const tr = state.changeByRange((r) => {
+    let { from, to } = r
+    if (from === to) {
+      const w = state.wordAt(from)
+      if (!w) return { changes: { from, insert: '**' }, range: EditorSelection.cursor(from + 1) }
+      from = w.from; to = w.to
+    }
+    const doc = state.doc, changes = []
+    // already *wrapped*, with the stars just outside the selection
+    if (doc.sliceString(from - 1, from) === '*' && doc.sliceString(to, to + 1) === '*' && doc.sliceString(from - 2, from - 1) !== '*' && doc.sliceString(to + 1, to + 2) !== '*') {
+      changes.push({ from: from - 1, to: from }, { from: to, to: to + 1 })
+      return { changes, range: r.empty ? EditorSelection.cursor(r.head - 1) : EditorSelection.range(from - 1, to - 1) }
+    }
+    const segs = []
+    for (let n = doc.lineAt(from).number; n <= doc.lineAt(to).number; n++) {
+      const line = doc.line(n)
+      const prefix = (LIST.exec(line.text) || HEADING.exec(line.text) || [''])[0].length
+      // the " - DONE" marker and a trailing [[page]] link stay outside the stars
+      const tail = Math.min(...[DONE.exec(line.text)?.index, TRAILING_LINK.exec(line.text)?.index, line.text.length].filter((x) => x != null))
+      let a = Math.max(from, line.from + prefix), b = Math.min(to, line.from + tail)
+      const seg = doc.sliceString(a, b)
+      a += seg.length - seg.trimStart().length
+      b -= seg.length - seg.trimEnd().length
+      if (b > a) segs.push([a, b])
+    }
+    if (!segs.length) return { range: r }
+    // already *wrapped*, stars inside the selection
+    const wrapped = segs.every(([a, b]) => b - a > 2 && doc.sliceString(a, a + 1) === '*' && doc.sliceString(b - 1, b) === '*' && doc.sliceString(a + 1, a + 2) !== '*')
+    for (const [a, b] of segs) {
+      if (wrapped) changes.push({ from: a, to: a + 1 }, { from: b - 1, to: b })
+      else changes.push({ from: a, insert: '*' }, { from: b, insert: '*' })
+    }
+    const shift = wrapped ? -1 : 1
+    if (r.empty) return { changes, range: EditorSelection.cursor(r.head + shift) }
+    return { changes, range: EditorSelection.range(segs[0][0] + (wrapped ? 0 : 1), segs[segs.length - 1][1] + (wrapped ? -2 * segs.length : 2 * segs.length - 1)) }
+  })
+  view.dispatch(state.update(tr, { userEvent: 'input.format', scrollIntoView: true }))
+  return true
+}
+
 const selectedLines = (state) => {
   const nums = new Set()
   for (const r of state.selection.ranges) for (let n = state.doc.lineAt(r.from).number; n <= state.doc.lineAt(r.to).number; n++) nums.add(n)
@@ -222,6 +266,19 @@ function build(view, fresh = []) {
       }
       pos = line.to + 1
     }
+    // *italics* are set in a script face; the stars only show while you're on that line
+    syntaxTree(state).iterate({
+      from, to,
+      enter(n) {
+        if (n.name !== 'Emphasis') return
+        const open = n.node.firstChild, close = n.node.lastChild
+        if (!open || !close || open === close || open.name !== 'EmphasisMark' || close.name !== 'EmphasisMark') return false
+        if (doc.lineAt(n.from).number <= fmEnd) return false
+        const editing = active.has(doc.lineAt(n.from).number) || active.has(doc.lineAt(n.to).number)
+        if (close.from > open.to) decos.push(Decoration.mark({ class: 'cm-cursive' }).range(open.to, close.from))
+        for (const m of [open, close]) decos.push(editing ? Decoration.mark({ class: 'cm-em-mark' }).range(m.from, m.to) : hide.range(m.from, m.to))
+      },
+    })
   }
   return Decoration.set(decos, true)
 }
@@ -348,7 +405,6 @@ function margin(openLine) {
 
 // ---------- look ----------
 const highlight = HighlightStyle.define([
-  { tag: t.emphasis, fontStyle: 'italic' },
   { tag: t.strong, fontWeight: '600' },
   { tag: t.strikethrough, textDecoration: 'line-through', color: 'var(--muted)' },
   { tag: [t.link, t.url], color: 'var(--muted)', textDecoration: 'underline' },
@@ -446,6 +502,7 @@ export function createEditor(parent, { onChange, onLink, onBack, onImage, loadIm
       keymap.of([
         { key: 'Mod-Enter', run: (v) => openLine(v, v.state.doc.lineAt(v.state.selection.main.head)) },
         // done / not done (takes over the browser's bookmark shortcut while you're in the list)
+        { key: 'Mod-i', preventDefault: true, run: toggleItalic },
         { key: 'Mod-d', preventDefault: true, run: (v) => { toggleDone(v, selectedLines(v.state)); return true } },
         { key: 'Escape', run: () => onBack() },
         ...defaultKeymap, ...historyKeymap, indentWithTab,

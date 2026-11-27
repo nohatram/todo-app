@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Comic+Neue:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Comic+Neue:wght@700&family=Parisienne&display=swap');
 
 /* One mono face at one size on a grid of character cells, all neutral grays:
    paper, a pale band for the current line, light chips, a mid gray for emphasis.
@@ -151,6 +151,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cm-h3 .cm-h-text { background: var(--paper); padding-right: 1ch; }
 .cm-today-date { color: var(--muted); margin-left: 2ch; font-size: 13px; text-transform: lowercase; }
 .cm-today-tally { margin-left: 2ch; }
+
+/* *italics* are written in a script, a touch larger so it reads at the same weight as the mono */
+.cm-cursive { font-family: 'Parisienne', 'Snell Roundhand', 'Apple Chancery', cursive; font-size: 1.32em; font-style: normal; letter-spacing: .01em; }
+.cm-cursive * { font-family: inherit; font-size: inherit; }
+.cm-em-mark { color: var(--faint); }
 
 /* done: the line fades; just finished, his colors sweep left to right across its row(s) first */
 .cm-line.cm-done { opacity: .42; }
