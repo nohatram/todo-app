@@ -8,6 +8,8 @@ import { createLocalClient } from 'virtual:local'
 const LOCAL = import.meta.env.MODE === 'artifact'
 
 const HOME = 'todo.md'
+// The hidden ideas page: not linked from anywhere. Cmd/Ctrl+Shift+. (or +) or holding ~/todo opens it.
+const IDEAS = 'ideas.md'
 const SAVE_DELAY = 1200
 const $ = (id) => document.getElementById(id)
 
@@ -140,6 +142,13 @@ function openTask(slug, area) {
   go(path)
 }
 
+function toggleIdeas() {
+  if (doc.path === IDEAS) return back()
+  trail.push(doc.path); saveTrail()
+  go(IDEAS)
+  return true
+}
+
 function back() {
   if (doc.path === HOME) return false
   const prev = trail.pop() ?? HOME
@@ -224,6 +233,14 @@ async function load(path) {
   banner('')
   $('back').hidden = path === HOME
   document.body.classList.toggle('is-task', path !== HOME)
+  const meta = document.querySelector('meta[name=theme-color]')
+  if (path === IDEAS) {
+    if (!('secret' in document.documentElement.dataset)) { meta && (meta.dataset.was = meta.content); document.documentElement.dataset.secret = '' }
+    meta?.setAttribute('content', '#11121b')
+  } else if ('secret' in document.documentElement.dataset) {
+    delete document.documentElement.dataset.secret
+    if (meta?.dataset.was) meta.content = meta.dataset.was
+  }
   if (path === HOME) { trail = []; saveTrail() }
   renderPath(path)
   document.title = titleOf(path)
@@ -240,7 +257,7 @@ async function load(path) {
     if (doc.path !== path) return
     if (!remote) {
       doc = { path, sha: null, saved: '' }
-      if (!draft) editor.load(path === HOME ? '## Today\n\n## Work\n\n## Personal\n' : template(path), { fresh: true })
+      if (!draft) editor.load(path === HOME ? '## Today\n\n## Work\n\n## Personal\n' : path === IDEAS ? '# Ideas\n\n' : template(path), { fresh: true })
       status(draft ? 'Unsaved' : 'New page', 'quiet')
       if (draft) schedule()
       return
@@ -435,6 +452,36 @@ $('theme').onclick = () => {
 // crazy mode's tuning panel
 $('tune').onclick = () => { const open = crazy?.tune(); $('tune').setAttribute('aria-expanded', String(!!open)) }
 $('back').onclick = () => back()
+
+// ---------- the way into the ideas page ----------
+// Cmd/Ctrl+Shift+. or Cmd/Ctrl+Shift+plus, from anywhere; the same again (or Esc) takes you back.
+window.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey) return
+  if (e.code !== 'Period' && e.code !== 'Equal' && e.code !== 'NumpadAdd') return
+  e.preventDefault()
+  toggleIdeas()
+}, true)
+// Esc steps back even when the list itself doesn't have focus (after a click in the bar, say).
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || editor.view.hasFocus || e.target.closest?.('input, textarea, select, .tune, #settings')) return
+  if (back()) e.preventDefault()
+})
+// Or press and hold ~/todo in the top bar for a moment, on a computer or a phone.
+{
+  const nav = $('path')
+  let hold = 0, held = false
+  const cancel = () => clearTimeout(hold)
+  nav.addEventListener('pointerdown', (e) => {
+    if (e.button) return
+    held = false
+    cancel()
+    hold = setTimeout(() => { held = true; navigator.vibrate?.(12); toggleIdeas() }, 650)
+  })
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) nav.addEventListener(ev, cancel)
+  // the click that ends a hold isn't a click on the crumb
+  nav.addEventListener('click', (e) => { if (held) { e.stopPropagation(); e.preventDefault(); held = false } }, true)
+  nav.addEventListener('contextmenu', (e) => e.preventDefault())
+}
 
 // ---------- start ----------
 const cfg = store.get('config')
