@@ -2,6 +2,7 @@ import './style.css'
 import { createClient, Conflict, AuthError } from './github.js'
 import { createEditor } from './editor.js'
 import { startCrazy } from './crazy.js'
+import { startStars } from './stars.js'
 import { createLocalClient } from 'virtual:local'
 
 // The artifact build keeps files in this browser instead of GitHub (see local.js).
@@ -142,6 +143,7 @@ function openTask(slug, area) {
   go(path)
 }
 
+let stopStars = null
 function toggleIdeas() {
   if (doc.path === IDEAS) return back()
   trail.push(doc.path); saveTrail()
@@ -236,10 +238,12 @@ async function load(path) {
   const meta = document.querySelector('meta[name=theme-color]')
   if (path === IDEAS) {
     if (!('secret' in document.documentElement.dataset)) { meta && (meta.dataset.was = meta.content); document.documentElement.dataset.secret = '' }
-    meta?.setAttribute('content', '#11121b')
+    meta?.setAttribute('content', '#08090e')
+    stopStars ??= startStars()
   } else if ('secret' in document.documentElement.dataset) {
     delete document.documentElement.dataset.secret
     if (meta?.dataset.was) meta.content = meta.dataset.was
+    stopStars?.(); stopStars = null
   }
   if (path === HOME) { trail = []; saveTrail() }
   renderPath(path)

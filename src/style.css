@@ -271,26 +271,27 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- the ideas page: night, whatever mode you're in ---------- */
 :root[data-secret] {
-  --paper: #11121b !important;
-  --grid: rgb(255 255 255 / .04) !important;
-  --band: #1a1b28 !important;
-  --chip: #252737 !important;
-  --strong: #313449 !important;
-  --ink: #e9e7f2 !important;
-  --muted: #9b99ae !important;
-  --faint: #5e5d74 !important;
-  --rule: #252737 !important;
+  --paper: #08090e !important;
+  --grid: rgb(255 255 255 / .03) !important;
+  --band: #11121b !important;
+  --chip: #1a1b27 !important;
+  --strong: #262838 !important;
+  --ink: #e4e2ee !important;
+  --muted: #8c8aa0 !important;
+  --faint: #4f4e63 !important;
+  --rule: #1a1b27 !important;
   --caret: #e9e7f2 !important;
-  --select: #34375a !important;
-  --select-solid: #34375a !important;
+  --select: #2b2d4a !important;
+  --select-solid: #2b2d4a !important;
   color-scheme: dark;
 }
 /* a faint glow in his colors along the top */
 :root[data-secret] body::after {
   content: ''; position: fixed; inset: 0 0 auto; height: 60vh; pointer-events: none; z-index: 0;
-  background: radial-gradient(ellipse 70% 100% at 50% 0%, rgb(198 132 228 / .10), rgb(96 201 227 / .05) 45%, transparent 75%);
+  background: radial-gradient(ellipse 70% 100% at 50% 0%, rgb(198 132 228 / .07), rgb(96 201 227 / .035) 45%, transparent 75%);
 }
 :root[data-secret] #app { position: relative; z-index: 1; background-image: none; }
 /* he doesn't come in here */
 :root[data-secret] :is(.crazy-bg, .crazy-speech, .crazy-paper, .crazy-zz, .tune, #tune) { display: none !important; }
 :root[data-secret] body { background-image: linear-gradient(to bottom, var(--grid) 1px, transparent 1px), linear-gradient(to right, var(--grid) 1px, transparent 1px); }
+.stars { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
