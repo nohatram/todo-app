@@ -71,6 +71,25 @@
 :root[data-theme="crazy"] .cm-h3, :root[data-theme="crazy"] .cm-h3 .cm-h-text { background: none; }
 :root[data-theme="crazy"] .settings { position: relative; z-index: 1; }
 
+/* Sky: the ground is the sky over LA right now (sky.js); the page's colors are set from it.
+   The grid moves onto #app above the sky, the bar is tinted glass, section rules lose their patch. */
+.sky-layer { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none; }
+:root[data-theme="sky"] { --paper: #1d2452; --ink: #ecebf3; color-scheme: dark; }
+:root[data-theme="sky"] body { background-image: none; }
+:root[data-theme="sky"] #app {
+  position: relative; z-index: 1;
+  background-image:
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid) 1px, transparent 1px);
+  background-size: 2ch var(--row);
+  background-position: calc(var(--colpad) + 2ch) 0;
+}
+:root[data-theme="sky"] .bar { background: var(--barbg, var(--paper)); color: var(--barink, var(--ink)); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+:root[data-theme="sky"] .cm-h3, :root[data-theme="sky"] .cm-h3 .cm-h-text { background: none; }
+:root[data-theme="sky"] .settings { position: relative; z-index: 1; }
+:root[data-secret] .sky-layer { display: none !important; }
+:root[data-secret] .bar { background: var(--paper) !important; color: var(--ink) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
 ::selection { background: var(--select-solid); }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -283,7 +302,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   --caret: #e9e7f2 !important;
   --select: #2b2d4a !important;
   --select-solid: #2b2d4a !important;
-  color-scheme: dark;
+  color-scheme: dark !important;
 }
 /* a faint glow in his colors along the top */
 :root[data-secret] body::after {

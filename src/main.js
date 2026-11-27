@@ -2,6 +2,7 @@ import './style.css'
 import { createClient, Conflict, AuthError } from './github.js'
 import { createEditor } from './editor.js'
 import { startCrazy } from './crazy.js'
+import { startSky } from './sky.js'
 import { startStars } from './stars.js'
 import { createLocalClient } from 'virtual:local'
 
@@ -422,18 +423,20 @@ window.addEventListener('blur', () => modDown(false))
 $('addimg').onclick = () => $('imgpick').click()
 $('imgpick').onchange = (e) => { editor.insertImages(e.target.files); e.target.value = '' }
 
-// ---------- light / dark / crazy ----------
-// The button cycles light, dark, crazy and shows where it takes you next:
-// a moon in light mode, a chain of orbs in dark mode, a sun in crazy mode.
+// ---------- light / dark / crazy / sky ----------
+// The button cycles light, dark, crazy, sky and shows where it takes you next:
+// a moon in light mode, a chain of orbs in dark mode, a clock in crazy mode, a sun in sky mode.
 const MOON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.6 10.4A5.6 5.6 0 0 1 5.6 3.4a5.6 5.6 0 1 0 7 7Z" fill="currentColor"/></svg>'
 const SUN = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></g></svg>'
 const ORBS = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.6" cy="4.2" r="3.1" fill="currentColor"/><circle cx="8.6" cy="8" r="3.1" fill="currentColor" opacity=".7"/><circle cx="11.6" cy="12.2" r="3.1" fill="currentColor" opacity=".45"/></svg>'
+const CLOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.4V8l2.6 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg>'
 const THEMES = {
   light: { next: 'dark', icon: MOON, label: 'Switch to dark mode', color: '#f7f7f7' },
   dark: { next: 'crazy', icon: ORBS, label: 'Switch to crazy mode', color: '#161616' },
-  crazy: { next: 'light', icon: SUN, label: 'Switch to light mode', color: '#999999' },
+  crazy: { next: 'sky', icon: CLOCK, label: 'Switch to sky mode', color: '#999999' },
+  sky: { next: 'light', icon: SUN, label: 'Switch to light mode', color: '#1d2452' },
 }
-let crazy = null
+let crazy = null, stopSky = null
 function applyTheme(name) {
   const theme = THEMES[name] ? name : 'light'
   const t = THEMES[theme]
@@ -444,6 +447,8 @@ function applyTheme(name) {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.color)
   if (theme === 'crazy' && !crazy) crazy = startCrazy()
   if (theme !== 'crazy' && crazy) { crazy.stop(); crazy = null }
+  if (theme === 'sky' && !stopSky) stopSky = startSky()
+  if (theme !== 'sky' && stopSky) { stopSky(); stopSky = null }
   $('tune').hidden = theme !== 'crazy'
   $('tune').setAttribute('aria-expanded', 'false')
 }
