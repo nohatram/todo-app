@@ -315,7 +315,19 @@ const preview = ViewPlugin.fromClass(
   },
   {
     decorations: (v) => v.decorations,
-    provide: (p) => EditorView.atomicRanges.of((view) => view.plugin(p)?.decorations ?? Decoration.none),
+    // Only hidden markdown and widgets are atomic; styled text (cursive, links, mentions) stays
+    // editable letter by letter.
+    provide: (p) => EditorView.atomicRanges.of((view) => {
+      const v = view.plugin(p)
+      if (!v) return Decoration.none
+      if (v.atomsFor !== v.decorations) {
+        const ranges = []
+        v.decorations.between(0, view.state.doc.length, (from, to, d) => { if (d.point && to > from) ranges.push(d.range(from, to)) })
+        v.atoms = Decoration.set(ranges, true)
+        v.atomsFor = v.decorations
+      }
+      return v.atoms
+    }),
   },
 )
 
