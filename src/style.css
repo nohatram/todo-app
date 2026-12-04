@@ -172,7 +172,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cm-today-tally { margin-left: 2ch; }
 
 /* *italics* are written in a script, a touch larger so it reads at the same weight as the mono */
-.cm-cursive { font-family: 'Pinyon Script', 'Snell Roundhand', 'Apple Chancery', cursive; font-size: 1.35em; font-style: normal; letter-spacing: .01em; }
+.cm-cursive { font-family: 'Pinyon Script', 'Snell Roundhand', 'Apple Chancery', cursive; font-size: 1.35em; font-style: normal; letter-spacing: .01em; -webkit-text-stroke: .45px currentColor; }
 .cm-cursive * { font-family: inherit; font-size: inherit; }
 .cm-em-mark { color: var(--faint); }
 
