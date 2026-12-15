@@ -1,6 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Comic+Neue:wght@700&family=Pinyon+Script&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@800&family=Comic+Neue:wght@700&family=Pinyon+Script&display=swap');
+/* body text: PP Neue Montreal Text, the cut drawn for reading sizes, at Medium */
+@font-face { font-family: 'PP Neue Montreal Text'; src: url('./fonts/PPNeueMontrealText-Variable.woff2') format('woff2'); font-weight: 200 700; font-style: normal; font-display: swap; }
 
-/* One mono face at one size on a grid of character cells, all neutral grays:
+/* PP Neue Montreal Medium, set a little tight, with Syne ExtraBold headings and a script for italics,
+   on a grid of cells, all neutral grays:
    paper, a pale band for the current line, light chips, a mid gray for emphasis.
    Light by default; the corner switch sets data-theme="dark" and each device remembers it. */
 :root {
@@ -16,7 +19,8 @@
   --caret: #222222;
   --select: #d2d2d2;
   --select-solid: #d2d2d2;
-  --mono: 'Geist Mono', 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --mono: 'PP Neue Montreal Text', 'Helvetica Neue', Arial, sans-serif;  /* the body face (the name is from when it was mono) */
+  --head: 'Syne', 'Arial Black', sans-serif;
   --row: 24px;
   --measure: 76ch;
   --colpad: max(2ch, env(safe-area-inset-left, 0px), calc((100vw - var(--measure)) / 2));
@@ -94,7 +98,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body {
-  font: 400 16px/var(--row) var(--mono);
+  font: 500 16px/var(--row) var(--mono);
+  letter-spacing: -.028em;
   color: var(--ink);
   background-color: var(--paper);
   /* tall character cells: two columns wide, one row high */
@@ -124,7 +129,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   box-shadow: inset 0 -1px var(--rule);
   font-size: 13px; line-height: 20px;
 }
-.chip { background: var(--chip); padding: 0 1ch; text-transform: uppercase; letter-spacing: .04em; }
+.chip { background: var(--chip); padding: 0 1ch; text-transform: uppercase; letter-spacing: .005em; }
 .chip:hover { background: var(--band); }
 .chip.icon { width: 3ch; height: 20px; padding: 0; display: grid; place-items: center; }
 .chip.icon svg { width: 14px; height: 14px; display: block; }
@@ -137,7 +142,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .crumb.here { color: var(--ink); }
 .crumb.here:hover { text-decoration: none; }
 .sep, .gap { color: var(--faint); padding: 0 .6ch; }
-#status { margin-left: auto; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+#status { margin-left: auto; color: var(--muted); text-transform: uppercase; letter-spacing: .005em; }
 #status[data-tone='quiet'] { color: var(--faint); }
 #status[data-tone='warn'] { color: var(--ink); background: var(--chip); padding: 0 1ch; }
 
@@ -148,7 +153,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2ch;
 }
 .banner p { margin: 0; flex: 1 1 100%; }
-.banner button { background: var(--chip); padding: 0 1ch; text-transform: uppercase; letter-spacing: .04em; }
+.banner button { background: var(--chip); padding: 0 1ch; text-transform: uppercase; letter-spacing: .005em; }
 .banner button::before { content: '→ '; }
 
 /* ---------- editor (layout lives in editor.js) ---------- */
@@ -159,16 +164,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cm-open-open { color: var(--ink); background: var(--strong); cursor: pointer; }
 .cm-open-open:hover { background: var(--chip); }
 
-/* headings: same size as everything else */
+/* headings: same size as everything else, in Syne ExtraBold; the date and count beside Today stay in the body face */
 .cm-h { font-weight: 500; }
-.cm-h1 .cm-h-text, .cm-h2 .cm-h-text { background: var(--chip); padding: 0 1ch; text-transform: uppercase; letter-spacing: .04em; }
+.cm-h .cm-h-text { font-family: var(--head); font-weight: 800; letter-spacing: .03em; }
+.cm-h1 .cm-h-text, .cm-h2 .cm-h-text { background: var(--chip); padding: 0 1ch; text-transform: uppercase; letter-spacing: .005em; }
 .cm-h1 .cm-h-text { background: var(--strong); }
 .cm-h3 {
-  color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-size: 13px;
+  color: var(--muted); text-transform: uppercase; letter-spacing: .005em; font-size: 13px;
   background: linear-gradient(var(--rule), var(--rule)) 0 55% / 100% 1px no-repeat;
 }
 .cm-h3 .cm-h-text { background: var(--paper); padding-right: 1ch; }
-.cm-today-date { color: var(--muted); margin-left: 2ch; font-size: 13px; text-transform: lowercase; }
+.cm-today-date { color: var(--muted); margin-left: 2ch; font-size: 13px; text-transform: lowercase; font-family: var(--mono); font-weight: 500; letter-spacing: -.028em; }
 .cm-today-tally { margin-left: 2ch; }
 
 /* *italics* are written in a script, a touch larger so it reads at the same weight as the mono */
@@ -211,17 +217,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- settings ---------- */
 .settings { min-height: 100%; display: grid; place-items: start center; padding: calc(env(safe-area-inset-top, 0px) + 48px) max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
 .settings form { width: 100%; max-width: 46ch; display: grid; gap: var(--row); background: var(--paper); padding: 2ch; border: 1px solid var(--rule); }
-.settings h1 { margin: 0; font-size: 16px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.settings h1 { margin: 0; font-size: 16px; font-weight: 500; text-transform: uppercase; letter-spacing: .005em; }
 .settings h1::before { content: '▸ '; }
 .settings p { margin: 0; color: var(--muted); font-size: 13px; line-height: 20px; }
-.settings label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.settings label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .005em; }
 .settings input { font: 400 16px var(--mono); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 0; padding: 8px 1ch; }
 .settings input:focus { outline: none; border-color: var(--ink); }
 .settings .error { color: var(--ink); background: var(--band); padding: 4px 1ch; }
 .settings .error:empty { display: none; }
 .settings .row { display: flex; gap: 2ch; align-items: center; }
-.settings .primary { background: var(--ink); color: var(--paper); padding: 4px 2ch; text-transform: uppercase; letter-spacing: .04em; }
-.settings #cancel { color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.settings .primary { background: var(--ink); color: var(--paper); padding: 4px 2ch; text-transform: uppercase; letter-spacing: .005em; }
+.settings #cancel { color: var(--muted); text-transform: uppercase; letter-spacing: .005em; }
 
 /* Inside the artifact frame the host already pads for the notch. */
 .is-artifact .bar { top: env(safe-area-inset-top, 0px); padding-top: 0; }
@@ -240,7 +246,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: var(--paper); box-shadow: 0 0 0 1px var(--rule);
   font-size: 12px; line-height: 18px;
 }
-.tune h2 { margin: 6px 0 0; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.tune h2 { margin: 6px 0 0; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .005em; color: var(--muted); }
 .tune h2:first-child { margin-top: 0; }
 .tune-row { display: grid; grid-template-columns: 8ch 1fr 6ch; align-items: center; gap: 1ch; }
 .tune-row.wide { grid-template-columns: 8ch 1fr; }
