@@ -136,8 +136,9 @@ const saveTrail = () => { try { sessionStorage.setItem('trail', JSON.stringify(t
 function openTask(slug, area) {
   const path = `tasks/${slugify(slug)}.md`
   if (path === doc.path) return
-  // a page opened from another page takes its work/personal tag
-  if (!area && doc.path !== HOME) area = /^area:\s*(\w+)/m.exec(editor.text())?.[1] || ''
+  // a page opened from another page takes its work/personal tag; pages under the ideas page are tagged ideas
+  if (doc.path === IDEAS) area = 'ideas'
+  else if (!area && doc.path !== HOME) area = /^area:\s*(\w+)/m.exec(editor.text())?.[1] || ''
   store.set(`area:${path}`, area)
   trail.push(doc.path); saveTrail()
   go(path)
@@ -206,7 +207,30 @@ const draftKey = (p) => `draft:${p}`
 
 function template(path) {
   const area = store.get(`area:${path}`, '')
-  return `---\narea: ${area}\nstatus: open\n---\n# ${titleOf(path)}\n\n## Notes\n\n\n## Claude\n`
+  return `---\narea: ${area}\nstatus: open\n---\n# ${titleOf(path)}\n\n`
+}
+
+// The ideas page and every page under it share its night sky: the page itself, anything opened from it,
+// anything it links to, and any page tagged area: ideas.
+function isSecret(path, text = '') {
+  if (path === HOME) return false
+  if (path === IDEAS || trail.includes(IDEAS) || store.get(`area:${path}`) === 'ideas') return true
+  if (/^area:\s*ideas\s*$/m.test(text.split(/\n---\s*\n/)[0])) return true
+  const ideas = store.get(`cache:${IDEAS}`)?.text || ''
+  for (const m of ideas.matchAll(/\[\[([^\]\n]+)\]\]/g)) if (`tasks/${slugify(m[1])}.md` === path) return true
+  return false
+}
+function setSecret(on) {
+  const root = document.documentElement, meta = document.querySelector('meta[name=theme-color]')
+  if (on) {
+    if (!('secret' in root.dataset)) { meta && (meta.dataset.was = meta.content); root.dataset.secret = '' }
+    meta?.setAttribute('content', '#08090e')
+    stopStars ??= startStars()
+  } else if ('secret' in root.dataset) {
+    delete root.dataset.secret
+    if (meta?.dataset.was) meta.content = meta.dataset.was
+    stopStars?.(); stopStars = null
+  }
 }
 
 // Where the cursor goes when a page opens: back where you left the list, or under Notes on a task page.
@@ -235,17 +259,9 @@ async function load(path) {
   banner('')
   $('back').hidden = path === HOME
   document.body.classList.toggle('is-task', path !== HOME)
-  const meta = document.querySelector('meta[name=theme-color]')
-  if (path === IDEAS) {
-    if (!('secret' in document.documentElement.dataset)) { meta && (meta.dataset.was = meta.content); document.documentElement.dataset.secret = '' }
-    meta?.setAttribute('content', '#08090e')
-    stopStars ??= startStars()
-  } else if ('secret' in document.documentElement.dataset) {
-    delete document.documentElement.dataset.secret
-    if (meta?.dataset.was) meta.content = meta.dataset.was
-    stopStars?.(); stopStars = null
-  }
   if (path === HOME) { trail = []; saveTrail() }
+  const draft0 = store.get(draftKey(path)), cached0 = store.get(`cache:${path}`)
+  setSecret(isSecret(path, draft0?.text ?? cached0?.text ?? ''))
   renderPath(path)
   document.title = titleOf(path)
 
@@ -267,6 +283,7 @@ async function load(path) {
       return
     }
     adopt(remote, draft)
+    if (doc.path === path && !('secret' in document.documentElement.dataset) && isSecret(path, editor.text())) setSecret(true)
   } catch (e) {
     fail(e)
   }

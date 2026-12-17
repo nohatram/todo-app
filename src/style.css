@@ -320,3 +320,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 :root[data-secret] :is(.crazy-bg, .crazy-speech, .crazy-paper, .crazy-zz, .tune, #tune) { display: none !important; }
 :root[data-secret] body { background-image: linear-gradient(to bottom, var(--grid) 1px, transparent 1px), linear-gradient(to right, var(--grid) 1px, transparent 1px); }
 .stars { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+/* Claude's own words on a page: > lines, set in mono so they read apart from Noah's */
+.cm-line.cm-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13.5px; font-weight: 400; letter-spacing: 0; color: var(--muted); }

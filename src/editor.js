@@ -14,6 +14,7 @@ const LIST = /^(\s*)([-*+]) /
 const HEADING = /^(#{1,6}) /
 const LINK = /\s*\[\[([^\]\n]+)\]\]/g
 const MENTION = /@claude\b/g
+const QUOTE = /^>\s?/ // Claude's own words on a page sit in > lines and show in mono
 // Web links: [text](url) and bare URLs. Trailing punctuation isn't part of a bare URL.
 const MDLINK = /(?<!!)\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g
 const BARE = /\bhttps?:\/\/[^\s<>()\[\]]*[^\s<>()\[\].,;:!?'"]/g
@@ -220,6 +221,11 @@ function build(view, fresh = []) {
           if (!editing) decos.push(hide.range(line.from, line.from + h[0].length))
           if (line.to > line.from + h[0].length) decos.push(Decoration.mark({ class: 'cm-h-text' }).range(line.from + h[0].length, line.to))
           if (/^##\s+today\s*$/i.test(text)) decos.push(Decoration.widget({ widget: new DateWidget(tally), side: 1 }).range(line.to))
+        }
+        const q = !h && QUOTE.exec(text)
+        if (q) {
+          decos.push(Decoration.line({ class: 'cm-mono' }).range(line.from))
+          if (!editing) decos.push(hide.range(line.from, line.from + q[0].length))
         }
         const m = LIST.exec(text)
         if (m) {
