@@ -14,16 +14,16 @@
 </style>
 </head>
 <body>
-<!-- The Today widget opens this page. Widgets can only open https links, which iOS sends to Safari,
-     so this page hands straight off to the Home Screen web app with iOS 26's webapp:// address. -->
+<!-- The Today widget opens this page. Widgets can only open https links, which iOS sends to Safari.
+     iOS refused the webapp:// hand-off to the Home Screen app ("address is invalid"), so this page just opens the list. -->
 <main>
   <div>
     <p>Opening your list…</p>
-    <a id="app" href="webapp://nohatram.github.io/todo-app/">Open the app</a> · <a href="./">Open here</a>
+    <a href="./">Open the list</a>
   </div>
 </main>
 <script>
-  location.href = 'webapp://nohatram.github.io/todo-app/'
+  location.replace('./')
 </script>
 </body>
 </html>
