@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>~/todo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f7f7f7; color: #222; font: 500 16px/24px -apple-system, system-ui, sans-serif; }
+  @media (prefers-color-scheme: dark) { html, body { background: #161616; color: #e4e4e4; } a { color: #e4e4e4; } }
+  main { height: 100%; display: grid; place-items: center; text-align: center; padding: 0 24px; }
+  p { margin: 0 0 12px; opacity: .6; }
+  a { color: #222; }
+</style>
+</head>
+<body>
+<!-- The Today widget opens this page. Widgets can only open https links, which iOS sends to Safari,
+     so this page hands straight off to the Home Screen web app with iOS 26's webapp:// address. -->
+<main>
+  <div>
+    <p>Opening your list…</p>
+    <a id="app" href="webapp://nohatram.github.io/todo-app/">Open the app</a> · <a href="./">Open here</a>
+  </div>
+</main>
+<script>
+  location.href = 'webapp://nohatram.github.io/todo-app/'
+</script>
+</body>
+</html>
