@@ -11,6 +11,17 @@ const LOCAL = import.meta.env.MODE === 'artifact'
 const HOME = 'todo.md'
 // The hidden ideas page: not linked from anywhere. Cmd/Ctrl+Shift+. (or +) or holding ~/todo opens it.
 const IDEAS = 'ideas.md'
+// The journal: one page a day at journal/YYYY-MM-DD.md, opened with the book in the bar or Cmd/Ctrl+J.
+const isDay = (p) => /^journal\/\d{4}-\d{2}-\d{2}\.md$/.test(p || '')
+const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const dayPath = (day) => `journal/${day}.md`
+const dayOfPath = (p) => p.slice(8, 18)
+const dayName = (day, short) => {
+  const [y, m, d] = day.split('-').map(Number)
+  const o = short ? { month: 'short', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' }
+  if (y !== new Date().getFullYear()) o.year = 'numeric'
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', o).toLowerCase()
+}
 const SAVE_DELAY = 1200
 const $ = (id) => document.getElementById(id)
 
@@ -123,6 +134,7 @@ const pathFromHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, '')
 const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const titleOf = (path) => {
   if (path === HOME) return 'List'
+  if (isDay(path)) return dayName(dayOfPath(path))
   const words = path.replace(/^tasks\//, '').replace(/\.md$/, '').replace(/-/g, ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
@@ -168,11 +180,12 @@ function jumpTo(path) {
   go(path)
 }
 
-const nameOf = (path) => (path === HOME ? 'todo' : path.replace(/^tasks\//, '').replace(/\.md$/, ''))
+const nameOf = (path) => (path === HOME ? 'todo' : path === 'journal' ? 'journal' : isDay(path) ? dayName(dayOfPath(path), true) : path.replace(/^tasks\//, '').replace(/\.md$/, ''))
 function renderPath(path) {
   const nav = $('path')
   nav.replaceChildren()
-  let chain = path === HOME ? [HOME] : [...(trail[0] === HOME ? [] : [HOME]), ...trail, path]
+  // a journal day always reads ~/todo / journal / dec 19; "journal" opens the list of days
+  let chain = path === HOME ? [HOME] : isDay(path) ? [HOME, 'journal', path] : [...(trail[0] === HOME ? [] : [HOME]), ...trail, path]
   // long trails keep the first level and the last two
   const hidden = chain.length > 4
   if (hidden) chain = [chain[0], null, ...chain.slice(-3)]
@@ -181,15 +194,16 @@ function renderPath(path) {
     if (p === null) { nav.append(Object.assign(document.createElement('span'), { className: 'gap', textContent: '…' })); return }
     const here = i === chain.length - 1
     const b = Object.assign(document.createElement('button'), { className: here ? 'crumb here' : 'crumb', textContent: nameOf(p) })
-    b.onclick = here ? () => window.scrollTo({ top: 0, behavior: 'smooth' }) : () => jumpTo(p)
+    b.onclick = here ? () => window.scrollTo({ top: 0, behavior: 'smooth' }) : p === 'journal' ? () => toggleDays() : () => jumpTo(p)
     if (here) b.setAttribute('aria-current', 'page')
     nav.append(b)
   })
 }
 
 // The artifact frame doesn't allow path-style hashes, so it navigates in memory.
-function go(path) {
+function go(path, replace) {
   if (LOCAL) open(path)
+  else if (replace) { history.replaceState(null, '', path === HOME ? location.pathname : `#/${path}`); open(path) }
   else location.hash = path === HOME ? '' : `/${path}`
 }
 
@@ -206,6 +220,7 @@ if (!LOCAL) window.addEventListener('hashchange', () => {
 const draftKey = (p) => `draft:${p}`
 
 function template(path) {
+  if (isDay(path)) return `# ${dayName(dayOfPath(path))}\n\n`
   const area = store.get(`area:${path}`, '')
   return `---\narea: ${area}\nstatus: open\n---\n# ${titleOf(path)}\n\n`
 }
@@ -213,7 +228,7 @@ function template(path) {
 // The ideas page and every page under it share its night sky: the page itself, anything opened from it,
 // anything it links to, and any page tagged area: ideas.
 function isSecret(path, text = '') {
-  if (path === HOME) return false
+  if (path === HOME || isDay(path)) return false
   if (path === IDEAS || trail.includes(IDEAS) || store.get(`area:${path}`) === 'ideas') return true
   if (/^area:\s*ideas\s*$/m.test(text.split(/\n---\s*\n/)[0])) return true
   const ideas = store.get(`cache:${IDEAS}`)?.text || ''
@@ -262,6 +277,7 @@ async function load(path) {
   if (path === HOME) { trail = []; saveTrail() }
   const draft0 = store.get(draftKey(path)), cached0 = store.get(`cache:${path}`)
   setSecret(isSecret(path, draft0?.text ?? cached0?.text ?? ''))
+  setJournal(isDay(path))
   renderPath(path)
   document.title = titleOf(path)
 
@@ -328,6 +344,7 @@ async function save() {
   saving = (async () => {
     try {
       const sha = await gh.put(path, text, doc.sha, `edit ${path}`)
+      if (isDay(path)) addDay(dayOfPath(path), sha)
       if (doc.path !== path) return
       doc.sha = sha
       doc.saved = text
@@ -476,6 +493,97 @@ $('theme').onclick = () => {
 $('tune').onclick = () => { const open = crazy?.tune(); $('tune').setAttribute('aria-expanded', String(!!open)) }
 $('back').onclick = () => back()
 
+// ---------- the journal ----------
+let days = null // the days that have a page, oldest first: [{ day, sha }]
+async function loadDays(force) {
+  if (days && !force) return days
+  try {
+    const files = await gh.list('journal')
+    days = files.filter((f) => /^\d{4}-\d{2}-\d{2}\.md$/.test(f.name)).map((f) => ({ day: f.name.slice(0, 10), sha: f.sha })).sort((a, b) => (a.day < b.day ? -1 : 1))
+  } catch { days ??= [] }
+  return days
+}
+function addDay(day, sha) {
+  if (!days) return
+  const d = days.find((x) => x.day === day)
+  if (d) d.sha = sha
+  else { days.push({ day, sha }); days.sort((a, b) => (a.day < b.day ? -1 : 1)) }
+  if (isDay(doc.path)) updateDayNav()
+}
+// the days you can step through: every day with a page, and today
+const stepDays = () => [...new Set([...(days || []).map((d) => d.day), ymd()])].sort()
+function updateDayNav() {
+  const list = stepDays(), i = list.indexOf(dayOfPath(doc.path))
+  $('prevday').disabled = i <= 0
+  $('nextday').disabled = i < 0 || i >= list.length - 1
+}
+function setJournal(on) {
+  const root = document.documentElement
+  if (on) root.dataset.journal = ''
+  else delete root.dataset.journal
+  $('journal').setAttribute('aria-pressed', String(on))
+  $('daynav').hidden = !on
+  hideDays()
+  if (on) { updateDayNav(); loadDays().then(() => isDay(doc.path) && updateDayNav()) }
+}
+function openJournal() {
+  if (isDay(doc.path)) return back()
+  trail.push(doc.path); saveTrail()
+  go(dayPath(ymd()))
+  return true
+}
+// stepping between days swaps the page in place, so Esc still goes back to where you came from
+async function stepDay(dir) {
+  if (!isDay(doc.path)) return
+  await loadDays()
+  const list = stepDays(), i = list.indexOf(dayOfPath(doc.path)), to = list[i + dir]
+  if (to) go(dayPath(to), true)
+}
+$('journal').onclick = () => openJournal()
+$('prevday').onclick = () => stepDay(-1)
+$('nextday').onclick = () => stepDay(1)
+
+// the list of days, newest first, each with its first line
+function hideDays() {
+  if ($('days').hidden) return
+  $('days').hidden = true
+  $('editor').hidden = false
+}
+async function toggleDays() {
+  if (!$('days').hidden) return hideDays()
+  const ol = $('days-list')
+  const row = (d, first) => {
+    const li = document.createElement('li')
+    const b = Object.assign(document.createElement('button'), { className: 'day' + (dayPath(d.day) === doc.path ? ' here' : '') })
+    b.append(Object.assign(document.createElement('span'), { className: 'day-date', textContent: dayName(d.day) }),
+      Object.assign(document.createElement('span'), { className: 'day-first', textContent: first ?? '' }))
+    b.onclick = () => { hideDays(); if (dayPath(d.day) !== doc.path) go(dayPath(d.day), true) }
+    li.append(b)
+    return li
+  }
+  ol.replaceChildren(Object.assign(document.createElement('li'), { className: 'day-none', textContent: 'Loading' }))
+  $('editor').hidden = true
+  $('days').hidden = false
+  const list = [...(await loadDays(true))].reverse()
+  if (isDay(doc.path)) updateDayNav()
+  if ($('days').hidden) return
+  if (!list.length) { ol.replaceChildren(Object.assign(document.createElement('li'), { className: 'day-none', textContent: 'No days yet. Today starts when you write on it.' })); return }
+  const firstLine = (text) => text.split('\n').map((l) => l.trim()).find((l) => l && !/^#/.test(l) && !/^---$/.test(l))?.replace(/^[-*>]\s+/, '') ?? ''
+  const rows = list.slice(0, 60).map((d) => {
+    const c = store.get(`cache:${dayPath(d.day)}`)
+    const li = row(d, c?.sha === d.sha ? firstLine(c.text) : '')
+    if (c?.sha !== d.sha) gh.get(dayPath(d.day)).then((r) => { if (r) { store.set(`cache:${dayPath(d.day)}`, r); li.querySelector('.day-first').textContent = firstLine(r.text) } }).catch(() => {})
+    return li
+  })
+  ol.replaceChildren(...rows)
+}
+// Cmd/Ctrl+J opens today's page, and closes the journal again
+window.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.code !== 'KeyJ') return
+  e.preventDefault()
+  openJournal()
+}, true)
+
 // ---------- the way into the ideas page ----------
 // Cmd/Ctrl+Shift+. or Cmd/Ctrl+Shift+plus, from anywhere; the same again (or Esc) takes you back.
 window.addEventListener('keydown', (e) => {
@@ -486,7 +594,9 @@ window.addEventListener('keydown', (e) => {
 }, true)
 // Esc steps back even when the list itself doesn't have focus (after a click in the bar, say).
 window.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || editor.view.hasFocus || e.target.closest?.('input, textarea, select, .tune, #settings')) return
+  if (e.key !== 'Escape') return
+  if (!$('days').hidden) { hideDays(); e.preventDefault(); return }
+  if (editor.view.hasFocus || e.target.closest?.('input, textarea, select, .tune, #settings')) return
   if (back()) e.preventDefault()
 })
 // Or press and hold ~/todo in the top bar for a moment, on a computer or a phone.

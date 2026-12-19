@@ -323,3 +323,41 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* Claude's own words on a page: > lines, set in mono so they read apart from Noah's */
 .cm-line.cm-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13.5px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+
+/* ---------- the journal ----------
+   Lined paper instead of cells: the row lines stay, the columns go, and a fine grain sits over it
+   like the tooth of real paper. Light and dark only; crazy keeps its own ground. */
+:root[data-journal]:not([data-theme="crazy"]) {
+  --jline: rgb(0 0 0 / .065);
+  --grain-opacity: .6;
+}
+:root[data-journal][data-theme="dark"] { --jline: rgb(255 255 255 / .06); --grain-opacity: .35; }
+:root[data-journal]:not([data-theme="crazy"]) body {
+  /* the line under each row, so the words sit on it */
+  background-image: linear-gradient(to top, var(--jline) 1px, transparent 1px);
+  background-size: 100% var(--row);
+  background-position: 0 0;
+}
+:root[data-journal]:not([data-theme="crazy"]) body::after {
+  content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .32 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  background-size: 220px 220px, 900px 900px;
+}
+:root[data-journal][data-theme="dark"] body::after { mix-blend-mode: screen; }
+
+.daynav { display: inline-flex; gap: 2px; }
+.daynav .chip.icon { font-size: 15px; line-height: 20px; }
+.daynav .chip:disabled { opacity: .35; cursor: default; }
+#journal[aria-pressed="true"] { background: var(--strong); }
+
+/* the list of days: one per row, the date then its first line */
+.days { padding: 0 var(--colpad) calc(var(--row) * 4) calc(var(--colpad) + 2ch); }
+.days ol { list-style: none; margin: 0; padding: var(--row) 0 0; }
+.day { display: flex; gap: 2ch; width: 100%; text-align: left; height: var(--row); align-items: baseline; }
+.day-date { flex: none; width: 13ch; color: var(--muted); font-size: 13px; text-transform: lowercase; }
+.day-first { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day:hover .day-first, .day.here .day-first { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
+.day-none { color: var(--muted); }

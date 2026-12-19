@@ -53,6 +53,13 @@ export function createClient({ repo, token, branch = 'main', api = API }) {
       const res = await fetch(url(path), { method: 'PUT', headers, body: JSON.stringify({ message, content, branch }) })
       await check(res)
     },
+    // a folder's files, newest names last: [{ name, path, sha }], or [] when the folder isn't there
+    async list(dir) {
+      const res = await fetch(`${url(dir)}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { headers, cache: 'no-store' })
+      if (res.status === 404) return []
+      const json = await check(res)
+      return Array.isArray(json) ? json.filter((f) => f.type === 'file').map(({ name, path, sha }) => ({ name, path, sha })) : []
+    },
     async getBlob(path) {
       const res = await fetch(`${url(path)}?ref=${encodeURIComponent(branch)}`, { headers: { ...headers, Accept: 'application/vnd.github.raw+json' } })
       if (res.status === 404) return null

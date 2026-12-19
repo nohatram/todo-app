@@ -23,6 +23,14 @@ export function createLocalClient() {
       memory.set(KEY(path), dataUrl)
       try { localStorage.setItem(KEY(path), dataUrl) } catch {}
     },
+    async list(dir) {
+      const out = new Map()
+      for (const k of [...memory.keys(), ...(() => { try { return Object.keys(localStorage) } catch { return [] } })()]) {
+        const path = k.startsWith('file:') ? k.slice(5) : k
+        if (path.startsWith(dir + '/') && !path.slice(dir.length + 1).includes('/')) out.set(path, { name: path.slice(dir.length + 1), path, sha: (read(path) ?? memory.get(path))?.sha })
+      }
+      return [...out.values()]
+    },
     async getBlob(path) {
       let dataUrl = memory.get(KEY(path))
       try { dataUrl ??= localStorage.getItem(KEY(path)) } catch {}
