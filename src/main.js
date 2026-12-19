@@ -470,22 +470,30 @@ const THEMES = {
   crazy: { next: 'light', icon: SUN, label: 'Switch to light mode', color: '#999999' },
 }
 let crazy = null
+// The journal has no crazy mode: there the button goes light and dark only, and crazy shows as light.
+let journalOn = false
+const JOURNAL_COLOR = { light: '#f5f1e8', dark: '#110f0c' }
+const savedTheme = () => { try { return localStorage.getItem('theme') } catch { return null } }
 function applyTheme(name) {
-  const theme = THEMES[name] ? name : 'light'
-  const t = THEMES[theme]
+  let theme = THEMES[name] ? name : 'light'
+  if (journalOn && theme === 'crazy') theme = 'light'
+  const t = journalOn && THEMES[theme].next === 'crazy' ? { ...THEMES[theme], icon: THEMES.crazy.icon, label: THEMES.crazy.label } : THEMES[theme]
   if (theme === 'light') delete document.documentElement.dataset.theme
   else document.documentElement.dataset.theme = theme
   $('theme').innerHTML = t.icon
   $('theme').setAttribute('aria-label', t.label)
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.color)
+  // the ideas sky keeps its own bar color; it takes this one back when it closes
+  const meta = document.querySelector('meta[name=theme-color]'), color = journalOn ? JOURNAL_COLOR[theme] : t.color
+  if (meta) { if ('secret' in document.documentElement.dataset) meta.dataset.was = color; else meta.content = color }
   if (theme === 'crazy' && !crazy) crazy = startCrazy()
   if (theme !== 'crazy' && crazy) { crazy.stop(); crazy = null }
   $('tune').hidden = theme !== 'crazy'
   $('tune').setAttribute('aria-expanded', 'false')
 }
-applyTheme((() => { try { return localStorage.getItem('theme') } catch { return null } })())
+applyTheme(savedTheme())
 $('theme').onclick = () => {
-  const next = THEMES[document.documentElement.dataset.theme || 'light']?.next || 'dark'
+  let next = THEMES[document.documentElement.dataset.theme || 'light']?.next || 'dark'
+  if (journalOn && next === 'crazy') next = 'light'
   try { localStorage.setItem('theme', next) } catch {}
   applyTheme(next)
 }
@@ -521,6 +529,7 @@ function setJournal(on) {
   const root = document.documentElement
   if (on) root.dataset.journal = ''
   else delete root.dataset.journal
+  if (journalOn !== on) { journalOn = on; applyTheme(savedTheme()) }
   $('journal').setAttribute('aria-pressed', String(on))
   $('daynav').hidden = !on
   hideDays()

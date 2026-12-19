@@ -325,20 +325,45 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cm-line.cm-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13.5px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
 
 /* ---------- the journal ----------
-   Lined paper instead of cells: the row lines stay, the columns go, and a fine grain sits over it
-   like the tooth of real paper. Light and dark only; crazy keeps its own ground. */
-:root[data-journal]:not([data-theme="crazy"]) {
-  --jline: rgb(0 0 0 / .065);
+   Warm paper: a touch of cream in light, a deeper warm brown-black in dark. No crazy mode here (main.js).
+   Lined instead of cells, with the line under each row so the words sit on it, and a fine grain over it
+   like the tooth of real paper. */
+:root[data-journal] {
+  --paper: #f5f1e8;
+  --band: #ebe6da;
+  --chip: #e3ddd0;
+  --strong: #d5cdbd;
+  --ink: #24201a;
+  --muted: #6c665b;
+  --faint: #ada595;
+  --rule: #ddd6c8;
+  --caret: #24201a;
+  --select: #dad2c2;
+  --select-solid: #dad2c2;
+  --jline: rgb(70 45 10 / .075);
   --grain-opacity: .6;
 }
-:root[data-journal][data-theme="dark"] { --jline: rgb(255 255 255 / .06); --grain-opacity: .35; }
-:root[data-journal]:not([data-theme="crazy"]) body {
-  /* the line under each row, so the words sit on it */
+:root[data-journal][data-theme="dark"] {
+  --paper: #110f0c;
+  --band: #1c1915;
+  --chip: #26221c;
+  --strong: #37312a;
+  --ink: #e7e1d6;
+  --muted: #9d968a;
+  --faint: #5f584d;
+  --rule: #26221c;
+  --caret: #e7e1d6;
+  --select: #3a342b;
+  --select-solid: #3a342b;
+  --jline: rgb(255 230 190 / .055);
+  --grain-opacity: .2;  /* the grain lightens in dark, so less of it keeps the page deep */
+}
+:root[data-journal] body {
   background-image: linear-gradient(to top, var(--jline) 1px, transparent 1px);
   background-size: 100% var(--row);
   background-position: 0 0;
 }
-:root[data-journal]:not([data-theme="crazy"]) body::after {
+:root[data-journal] body::after {
   content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none;
   opacity: var(--grain-opacity);
   mix-blend-mode: multiply;
